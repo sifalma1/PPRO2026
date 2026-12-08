@@ -2,6 +2,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { CourseTerm } from "../src/domain/entities/CourseTerm.js";
 import { Enrollment } from "../src/domain/entities/Enrollment.js";
+import { Student } from "../src/domain/entities/Student.js";
 
 describe("CourseTerm and Enrollment Entities & Waiting List (Unit Tests)", () => {
   test("Successfully creates valid course term with capacity", () => {
@@ -82,5 +83,38 @@ describe("CourseTerm and Enrollment Entities & Waiting List (Unit Tests)", () =>
 
     assert.strictEqual(validWaitlist.isWaitlisted, true);
     assert.strictEqual(validWaitlist.waitlistPosition, 1);
+  });
+
+  test("Student validates optional phone number format", () => {
+    const withValidPhone = new Student({
+      firstName: "Jan",
+      lastName: "Novák",
+      email: "jan.novak@firma.cz",
+      phone: "+420 777 123 456",
+    });
+    assert.strictEqual(withValidPhone.phone, "+420 777 123 456");
+
+    const withoutPhone = new Student({
+      firstName: "Jan",
+      lastName: "Novák",
+      email: "jan.novak@firma.cz",
+      phone: "   ",
+    });
+    assert.strictEqual(withoutPhone.phone, null);
+
+    assert.throws(
+      () => {
+        new Student({
+          firstName: "Jan",
+          lastName: "Novák",
+          email: "jan.novak@firma.cz",
+          phone: "neplatny-123",
+        });
+      },
+      {
+        message:
+          "Invalid student phone number format. Expected 9 to 15 digits (e.g. +420 777 123 456).",
+      }
+    );
   });
 });

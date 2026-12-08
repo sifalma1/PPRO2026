@@ -177,11 +177,17 @@ export class TermController {
         }
       }
 
+      const rawPhone = b.phone ?? b.telefon;
+      const normalizedPhone =
+        rawPhone !== undefined && rawPhone !== null && String(rawPhone).trim() !== ""
+          ? String(rawPhone).trim()
+          : undefined;
+
       const created = await this.termService.createEnrollment(termId, {
         firstName: b.firstName || b.jmeno ? String(b.firstName || b.jmeno).trim() : "",
         lastName: b.lastName || b.prijmeni ? String(b.lastName || b.prijmeni).trim() : "",
         email: b.email ? String(b.email).trim() : "",
-        phone: b.phone || b.telefon ? String(b.phone || b.telefon).trim() : undefined,
+        phone: normalizedPhone,
         organization:
           b.organization || b.organizace
             ? String(b.organization || b.organizace).trim()

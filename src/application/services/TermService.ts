@@ -1,4 +1,5 @@
 import { PostgresTermRepository } from "../../infrastructure/database/PostgresTermRepository.js";
+import { Student } from "../../domain/entities/Student.js";
 import {
   CreateTermDto,
   TermResponseDto,
@@ -83,7 +84,12 @@ export class TermService {
     if (!studentData.firstName || !studentData.lastName || !studentData.email) {
       throw new Error("Student first name, last name, and email are required.");
     }
-    return await this.repo.createEnrollment(termId, studentData);
+    const normalizedPhone = studentData.phone?.trim() || undefined;
+    Student.validatePhone(normalizedPhone);
+    return await this.repo.createEnrollment(termId, {
+      ...studentData,
+      phone: normalizedPhone,
+    });
   }
 
   public async cancelEnrollment(enrollmentId: string): Promise<CancelEnrollmentResultDto> {

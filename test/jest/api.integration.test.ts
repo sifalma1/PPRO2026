@@ -105,6 +105,34 @@ describe("Express API Integration and Route Verification (Supertest)", () => {
       expect(res.status).toBe(404);
       expect(res.body.success).toBe(false);
     });
+
+    it("POST /api/terms/:id/enrollments returns 400 when phone format is invalid", async () => {
+      const termsRes = await request(app).get("/api/terms");
+      expect(termsRes.status).toBe(200);
+      const termId = termsRes.body.data?.[0]?.id || "00000000-0000-0000-0000-000000000000";
+
+      const res = await request(app).post(`/api/terms/${termId}/enrollments`).send({
+        firstName: "Jan",
+        lastName: "Testovací",
+        email: "jan.test@example.com",
+        phone: "neplatny-telefon",
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+      expect(res.body.error).toContain("Invalid student phone number format");
+
+      const resCz = await request(app).post(`/api/terms/${termId}/enrollments`).send({
+        firstName: "Jan",
+        lastName: "Testovací",
+        email: "jan.test@example.com",
+        telefon: "123",
+      });
+
+      expect(resCz.status).toBe(400);
+      expect(resCz.body.success).toBe(false);
+      expect(resCz.body.error).toContain("Invalid student phone number format");
+    });
   });
 
   describe("Certificates REST API (/api/certificates and /api/osvedceni alias)", () => {

@@ -864,6 +864,32 @@ export class TermsView {
     }
   }
 
+  private isValidPhone(phone: string): boolean {
+    const trimmed = phone.trim();
+    if (!trimmed) return true;
+    if (trimmed.length > 30) return false;
+
+    const allowedPattern = /^\+?(\(\d+\)|\d)[\d\s\-()]*\d$/;
+    if (!allowedPattern.test(trimmed) || /\(\s*\)/.test(trimmed)) {
+      return false;
+    }
+
+    let openParens = 0;
+    for (const ch of trimmed) {
+      if (ch === "(") openParens++;
+      else if (ch === ")") {
+        openParens--;
+        if (openParens < 0) return false;
+      }
+    }
+    if (openParens !== 0) return false;
+
+    const digitsOnly = trimmed.replace(/\D/g, "");
+    const minDigits = trimmed.startsWith("00") ? 11 : 9;
+    const maxDigits = trimmed.startsWith("00") ? 17 : 15;
+    return digitsOnly.length >= minDigits && digitsOnly.length <= maxDigits;
+  }
+
   private async handleEnrollmentSubmit(): Promise<void> {
     if (!this.selectedTermId || !this.formEnrollment) return;
     if (this.formEnrollmentError) this.formEnrollmentError.style.display = "none";
@@ -875,11 +901,22 @@ export class TermsView {
       document.getElementById("student-last-name") as HTMLInputElement
     ).value.trim();
     const email = (document.getElementById("student-email") as HTMLInputElement).value.trim();
-    const phone = (document.getElementById("student-phone") as HTMLInputElement).value.trim();
+    const phoneInput = document.getElementById("student-phone") as HTMLInputElement;
+    const phone = phoneInput.value.trim();
     const organization = (
       document.getElementById("student-organization") as HTMLInputElement
     ).value.trim();
     const note = (document.getElementById("student-note") as HTMLInputElement).value.trim();
+
+    if (phone && !this.isValidPhone(phone)) {
+      if (this.formEnrollmentError) {
+        this.formEnrollmentError.textContent =
+          "Neplatný formát telefonního čísla. Zadejte 9 až 15 číslic, volitelně s předvolbou (např. +420 777 123 456).";
+        this.formEnrollmentError.style.display = "block";
+      }
+      phoneInput.focus();
+      return;
+    }
 
     const payload: CreateEnrollmentPayload = {
       firstName,
@@ -892,12 +929,12 @@ export class TermsView {
 
     try {
       const result = await termsApi.createEnrollment(this.selectedTermId, payload);
-      const isConfirmed = result.status === "CONFIRMED";
+      const isConfirmed = result.enrollment.status === "CONFIRMED";
       if (isConfirmed) {
         Toast.success(`Student ${firstName} ${lastName} byl úspěšně zaregistrován na termín.`);
       } else {
         Toast.warning(
-          `Kapacita termínu byla plná. Student ${firstName} ${lastName} byl zařazen do pořadníku na pozici Náhradník #${result.waitlistPosition}.`
+          `Kapacita termínu byla plná. Student ${firstName} ${lastName} byl zařazen do pořadníku na pozici Náhradník #${result.enrollment.waitlistPosition}.`
         );
       }
 

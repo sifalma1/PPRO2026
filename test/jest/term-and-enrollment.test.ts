@@ -1,6 +1,7 @@
 import { describe, it, expect } from "@jest/globals";
 import { CourseTerm } from "../../src/domain/entities/CourseTerm.js";
 import { Enrollment } from "../../src/domain/entities/Enrollment.js";
+import { Student } from "../../src/domain/entities/Student.js";
 import { TermService } from "../../src/application/services/TermService.js";
 import { PostgresTermRepository } from "../../src/infrastructure/database/PostgresTermRepository.js";
 import { CreateTermDto, TermResponseDto } from "../../src/application/dto/TermDto.js";
@@ -440,6 +441,82 @@ describe("CourseTerm and Enrollment Entities & TermService (Jest Unit Tests)", (
           email: "novak@example.com",
         })
       ).rejects.toThrow("Student first name, last name, and email are required.");
+
+      await expect(
+        service.createEnrollment(termId, {
+          firstName: "Jan",
+          lastName: "Novak",
+          email: "novak@example.com",
+          phone: "abc123",
+        })
+      ).rejects.toThrow("Invalid student phone number format");
+
+      await expect(
+        service.createEnrollment(termId, {
+          firstName: "Jan",
+          lastName: "Novak",
+          email: "novak@example.com",
+          phone: "12345",
+        })
+      ).rejects.toThrow("Invalid student phone number format");
+
+      await expect(
+        service.createEnrollment(termId, {
+          firstName: "Jan",
+          lastName: "Novak",
+          email: "novak@example.com",
+          phone: "12345678901234567890",
+        })
+      ).rejects.toThrow("Invalid student phone number format");
+    });
+
+    it("accepts valid Czech and international phone formats as well as omitted phone in createEnrollment", async () => {
+      const termId = await service.createTerm({
+        courseId: "course-phone-valid",
+        startDate: "2026-11-01",
+        endDate: "2026-11-20",
+        capacity: 10,
+      });
+
+      const validPhones = [
+        "+420 777 123 456",
+        "777123456",
+        "00420 777 123 456",
+        "+421-903-123-456",
+        "(420) 777 123 456",
+        "   ",
+        undefined,
+      ];
+
+      for (let i = 0; i < validPhones.length; i++) {
+        const enr = await service.createEnrollment(termId, {
+          firstName: "Student",
+          lastName: `Test${i}`,
+          email: `student.phone${i}@example.com`,
+          phone: validPhones[i],
+        });
+        expect(enr.status).toBe("CONFIRMED");
+      }
+
+      expect(
+        () =>
+          new Student({
+            firstName: "Jan",
+            lastName: "Novák",
+            email: "jan@example.com",
+            phone: "++420 777 123 456",
+          })
+      ).toThrow("Invalid student phone number format");
+
+      expect(
+        () =>
+          new Student({
+            firstName: "Jan",
+            lastName: "Novák",
+            email: "jan@example.com",
+            phone: "+420 () 777 123 456",
+          })
+      ).toThrow("Invalid student phone number format");
     });
 
     it("places students into CONFIRMED when capacity allows, and WAITLIST when full (ADR-02)", async () => {
