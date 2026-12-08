@@ -1606,7 +1606,16 @@ Následující přehled dokumentuje stoprocentní splnění všech akademických
 
 ## 10. Historie verzí (Changelog) a Roadmapa
 
-### 10.1 Historie verzí (Changelog v1.0.0 až v1.9.7)
+### 10.1 Historie verzí (Changelog v1.0.0 až v1.9.8)
+
+#### Verze 1.9.8 (Oprava typů v Jest testech docházky a konsolidace/obohacení databázových dat)
+
+- **Oprava Jest testů docházky ([`attendance.test.ts`](file:///C:/Users/skitt/Documents/PPRO/test/jest/attendance.test.ts)):**
+  - Doplněna chybějící pole v mock rozhraních `MockAttendanceRecord` (`id?: string`) a `MockEnrolledStudent` (`enrollmentId: string`), aby sada procházela i přísnou TypeScript kontrolou (`tsc --noEmit --strict`).
+  - Metoda `InMemoryAttendanceRepository.getTeachingDays` nyní správně počítá `attendanceCount` a `presentCount` z evidovaných záznamů docházky.
+- **Vyčištění a obohacení databáze ([`006_clean_and_enrich_seed_data.sql`](file:///C:/Users/skitt/Documents/PPRO/migrations/006_clean_and_enrich_seed_data.sql)):**
+  - Odstraněny dočasné testovací záznamy a nekonzistence (testovací studenti `zapsany.*`, ruční testovací termíny, nesmyslné poznámky a osiřelé výukové dny); sjednocen kanonický profil studenta Jana Nováka (`c1111111-...`).
+  - Doplněna 4. učebna, 2 noví lektoři (celkem 6), 5 nových studentů (celkem 12), 4 nové termíny pro zbývající kurzy (celkem 9 termínů pokrývajících všech 8 kurzů), výukové dny (15), docházka (23) a osvědčení (`AT-2026-0001` až `AT-2026-0003`).
 
 #### Verze 1.9.7 (Validace telefonního čísla při přihlášce studenta na termín)
 

@@ -21,6 +21,7 @@ interface MockTeachingDay {
 }
 
 interface MockAttendanceRecord {
+  id?: string;
   teachingDayId: string;
   studentId: string;
   isPresent: boolean;
@@ -30,6 +31,7 @@ interface MockAttendanceRecord {
 interface MockEnrolledStudent {
   id: string;
   termId: string;
+  enrollmentId: string;
   firstName: string;
   lastName: string;
   email: string;
@@ -46,11 +48,14 @@ class InMemoryAttendanceRepository {
   async getTeachingDays(termId: string): Promise<TeachingDayResponseDto[]> {
     return this.teachingDays
       .filter((d) => d.termId === termId)
-      .map((d) => ({
-        ...d,
-        attendanceCount: 0,
-        presentCount: 0,
-      }));
+      .map((d) => {
+        const dayRecords = this.attendanceRecords.filter((a) => a.teachingDayId === d.id);
+        return {
+          ...d,
+          attendanceCount: dayRecords.length,
+          presentCount: dayRecords.filter((a) => a.isPresent).length,
+        };
+      });
   }
 
   async createTeachingDay(dto: CreateTeachingDayDto): Promise<string> {
