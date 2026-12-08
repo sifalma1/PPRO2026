@@ -337,32 +337,79 @@ export class StudentPortalView {
   }
 
   private async previewCertificate(code: string): Promise<void> {
+    const certSummary = this.dashboardData?.certificates.find((c) => c.certificateNumber === code);
+    if (!certSummary) {
+      Toast.error(`Osvědčení s kódem ${code} nebylo nalezeno.`);
+      return;
+    }
+
     try {
-      const allCerts = await certificatesApi.getAll();
-      const cert = allCerts.find((c) => c.certificateNumber === code);
-      if (!cert) {
-        Toast.error(`Osvědčení s kódem ${code} nebylo nalezeno.`);
-        return;
+      let certData: {
+        certificateNumber: string;
+        studentName: string;
+        studentEmail: string;
+        courseTitle: string;
+        issueDate: string;
+        attendanceRate: number;
+        hasWaiver: boolean;
+        waiverReason?: string | null;
+      };
+
+      try {
+        const fullCert = await certificatesApi.getById(certSummary.id);
+        certData = fullCert;
+      } catch (err: unknown) {
+        // If backend returns 403/401, propagate error; otherwise fall back to dashboard summary (e.g. offline demo cert)
+        const statusCode =
+          typeof err === "object" && err !== null && "statusCode" in err
+            ? (err as { statusCode?: number }).statusCode
+            : undefined;
+        if (statusCode === 401 || statusCode === 403) {
+          throw err;
+        }
+        certData = {
+          certificateNumber: certSummary.certificateNumber,
+          studentName: this.dashboardData?.student.name || authApi.getUser()?.name || "Student",
+          studentEmail: this.dashboardData?.student.email || authApi.getUser()?.email || "",
+          courseTitle: certSummary.courseTitle,
+          issueDate: certSummary.issueDate,
+          attendanceRate: certSummary.attendanceRate,
+          hasWaiver: certSummary.hasWaiver,
+          waiverReason: null,
+        };
       }
 
-      // Populate certificate preview modal
-      const codeEl = document.getElementById("preview-cert-number");
-      const nameEl = document.getElementById("preview-cert-student-name");
-      const courseEl = document.getElementById("preview-cert-course-title");
-      const dateEl = document.getElementById("preview-cert-date");
-      const rateEl = document.getElementById("preview-cert-attendance-rate");
-      const hoursEl = document.getElementById("preview-cert-hours");
+      const numEl = document.getElementById("cert-view-number");
+      const studentEl = document.getElementById("cert-view-student");
+      const emailEl = document.getElementById("cert-view-email");
+      const courseEl = document.getElementById("cert-view-course");
+      const attEl = document.getElementById("cert-view-attendance");
+      const dateEl = document.getElementById("cert-view-issue-date");
+      const footerDateEl = document.getElementById("cert-view-footer-date");
+      const waiverStatusEl = document.getElementById("cert-view-waiver-status");
 
-      if (codeEl) codeEl.textContent = cert.certificateNumber;
-      if (nameEl) nameEl.textContent = cert.studentName;
-      if (courseEl) courseEl.textContent = cert.courseTitle;
-      if (dateEl) dateEl.textContent = cert.issueDate;
-      if (rateEl) rateEl.textContent = `${cert.attendanceRate}%`;
-      if (hoursEl) hoursEl.textContent = "40";
+      if (numEl) numEl.textContent = certData.certificateNumber;
+      if (studentEl) studentEl.textContent = certData.studentName;
+      if (emailEl) emailEl.textContent = certData.studentEmail;
+      if (courseEl) courseEl.textContent = certData.courseTitle;
+      if (attEl) attEl.textContent = `${certData.attendanceRate} % docházky`;
+      if (dateEl) dateEl.textContent = certData.issueDate;
+      if (footerDateEl) footerDateEl.textContent = certData.issueDate;
+
+      if (waiverStatusEl) {
+        if (certData.hasWaiver) {
+          waiverStatusEl.textContent = `Výjimka lektora (${certData.waiverReason || "Uděleno"})`;
+          waiverStatusEl.className = "font-semibold text-amber-700 dark:text-amber-400 ml-1";
+        } else {
+          waiverStatusEl.textContent = "Standardní absolvování (splněno ≥ 70 % docházky)";
+          waiverStatusEl.className = "font-semibold text-emerald-700 dark:text-emerald-400 ml-1";
+        }
+      }
 
       Modal.open("modal-certificate-preview");
-    } catch {
-      Toast.error("Chyba při otevírání náhledu osvědčení.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Chyba při otevírání náhledu osvědčení.";
+      Toast.error(msg);
     }
   }
 }

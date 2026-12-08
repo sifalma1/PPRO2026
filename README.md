@@ -1606,7 +1606,13 @@ Následující přehled dokumentuje stoprocentní splnění všech akademických
 
 ## 10. Historie verzí (Changelog) a Roadmapa
 
-### 10.1 Historie verzí (Changelog v1.0.0 až v1.9.8)
+### 10.1 Historie verzí (Changelog v1.0.0 až v1.9.9)
+
+#### Verze 1.9.9 (Oprava náhledu osvědčení v klientském portálu studenta)
+
+- **Oprava autorizace a DOM elementů v [`StudentPortalView.ts`](file:///C:/Users/skitt/Documents/PPRO/frontend/src/views/StudentPortalView.ts):**
+  - Metoda `previewCertificate` dříve volala administrátorský endpoint `GET /api/certificates` (který studentovi vracel `403 Forbidden`) a zapisovala do neexistujících ID elementů (`preview-cert-*`).
+  - Opraveno na volání `certificatesApi.getById(id)` (`GET /api/certificates/:id` s kontrolou vlastnictví studentem) a naplnění skutečných prvků modálu `#modal-certificate-preview` (`cert-view-number`, `cert-view-student`, `cert-view-email`, `cert-view-course`, `cert-view-attendance`, `cert-view-issue-date`, `cert-view-footer-date`, `cert-view-waiver-status`).
 
 #### Verze 1.9.8 (Oprava typů v Jest testech docházky a konsolidace/obohacení databázových dat)
 
